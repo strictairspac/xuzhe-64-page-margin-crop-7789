@@ -30,3 +30,6 @@ venv/
 target/
 *.o
 *.obj
+
+# 自检临时打包产物
+tools/selftest/.bundle.mjs

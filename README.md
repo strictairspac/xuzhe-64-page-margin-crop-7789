@@ -63,6 +63,24 @@ docker compose up -d --build --wait
 4. 切换居中竖版输出，检查左右边缘人物。
 5. 把需重新取景的照片交给印样员。
 
+## 方形团照样片（公开样片工作台）
+
+独立路由 `/square-proof`，面向“团照裁成可公开方形样片”的场景，落实四条硬约束：
+
+1. **两个客户认可的取景位**：甲位把不能露脸的路人完全裁出画面（零色块），但切掉校名；乙位留全校名，路人全部入画、逐人用不透明纯色块遮脸。取景位卡片明确交代各自牺牲了什么。
+2. **遮脸规则版本化**：圈入/移除禁拍区、切换取景位都会让规则版本 +1 并立即使旧预览失效，预览重算前禁止出图（按钮禁用并显示暂停横幅）。
+3. **禁拍区原像素不可恢复**：预览与导出都在全新画布上只复制裁框内像素，再把遮罩烘焙成不透明纯色块；裁框外源像素从不进入产物。导出为单层、无 EXIF/IPTC 元数据的 PNG，并在导出前逐像素核验遮罩区不透明且不含源图原像素。原图只保留在浏览器内存，本地存储仅保存几何坐标，不含任何像素 dataURL 或 blob。
+4. **中断恢复重新核对**：出图可模拟中断；恢复时独立核对禁拍区清单（专门识别有没有漏掉新圈的人），再核对规则版本与取景位，任一变化即阻断并要求重算，全部通过才执行像素核验与导出。随图可下载只含几何与核验结论的交接凭证 JSON。
+
+代码位于 `src/domain/squareproof/`（类型、几何、安全渲染/像素核验、Pinia 状态机）、`src/components/squareproof/` 与 `src/pages/SquareProof.vue`，样式在 `src/styles/squareproof.css`。
+
+无头自检（无需浏览器，用最小 Canvas 2D 桩驱动真实算法与 Pinia 状态机）：
+
+```sh
+node tools/selftest/run.mjs tools/selftest/selftest.ts   # 几何、遮罩渲染、像素核验
+node tools/selftest/run.mjs tools/selftest/flow.ts       # 规则失效、暂停出图、中断恢复核对
+```
+
 ## 技术栈
 
 Vue 3.5.47, Vue Router 5.6.1, Pinia 4.1.0, Element Plus 2.14.9, Vite 8.4.1, TypeScript 6.0.3, Node.js 22.23.4, Web Storage, NGINX, Docker Compose
